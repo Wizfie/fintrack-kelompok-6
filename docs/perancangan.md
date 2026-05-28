@@ -246,22 +246,9 @@ finance-tracking/
 
 ## 9. Link Desain
 
-> Desain dibuat menggunakan metode **Code-First → Design Documentation**:
-> Karena implementasi kode (HTML/CSS/JS) telah selesai terlebih dahulu, desain Figma
-> dihasilkan dengan mengimpor halaman via plugin **"HTML to Figma" (Builder.io)**
-> dan screenshot halaman yang berjalan di browser.
-
-### Cara Membuat Link Figma dari Proyek Ini:
-
-1. Buka halaman HTML di browser (gunakan Live Server di VS Code)
-2. Di Figma → Plugin → **HTML to Figma** by Builder.io → masukkan URL halaman
-3. Atau: Screenshot setiap halaman → Import ke Figma Frame (1440×900)
-4. Publish → Share → salin link publik → tempel di bawah
-
----
-
 - **🎨 Figma Design**: `https://www.figma.com/design/WuIf5jDNotYehpCclRJ6tm/FinTreck?node-id=3-3165&t=jLlwn15hparC35vu-1`
-- **💻 Repository GitHub**: `[Tempel link GitHub setelah push]`
+- **💻 Repository GitHub**: `https://github.com/Wizfie/fintrack-kelompok-6.git`
+- **💻 Link Web app**: `https://wizfie.github.io/fintrack-kelompok-6/`
 
 ### Halaman yang Perlu Didokumentasikan di Figma:
 
@@ -281,7 +268,7 @@ finance-tracking/
 
 | Nama              | NIM          |
 | ----------------- | ------------ |
-| Marcela Hutahuruk | —            |
+| Marcella Hutauruk | 231011450674 |
 | Muchyi Utama      | 231011450337 |
 | Nur Raihan        | 231011450549 |
 | Wisfie Syahbani   | 231011450603 |
