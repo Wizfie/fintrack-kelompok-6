@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Transaksi — FinTrack</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: { sans: ["Inter", "system-ui", "sans-serif"] },
+          },
+        },
+      };
+    </script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../assets/css/style.css" />
+  </head>
+  <body class="bg-slate-100 font-sans">
+    <div
+      id="sidebarOverlay"
+      class="fixed inset-0 z-40 bg-black/60 hidden lg:hidden"
+    ></div>
+    <aside
+      id="sidebar"
+      class="fixed inset-y-0 left-0 z-50 w-64 flex flex-col shadow-2xl -translate-x-full lg:translate-x-0 transition-transform duration-300"
+    ></aside>
+
+    <div class="lg:ml-64 min-h-screen flex flex-col">
+      <!-- Header -->
+      <header
+        class="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm"
+      >
+        <div class="flex items-center justify-between px-4 lg:px-6 h-16">
+          <div class="flex items-center gap-3">
+            <button
+              id="sidebarToggle"
+              class="lg:hidden p-2 rounded-xl text-slate-500 hover:bg-slate-100"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                class="w-5 h-5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M4 6h16M4 12h16M4 18h16"
+                />
+              </svg>
+            </button>
+            <div>
+              <h1 class="text-slate-800 font-semibold text-base">
+                Daftar Transaksi
+              </h1>
+              <p class="text-slate-400 text-xs mt-0.5" id="txCount"></p>
+            </div>
+          </div>
+          <a href="form.html" class="btn btn-primary btn-sm">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="w-4 h-4"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2.5"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M12 4v16m8-8H4"
+              />
+            </svg>
+            Tambah
+          </a>
+        </div>
+      </header>
+
+      <main class="flex-1 p-4 lg:p-6 space-y-4">
+        <!-- Filters -->
+        <div class="bg-white rounded-2xl shadow-sm p-4">
+          <div
+            class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-3"
+          >
+            <!-- Search -->
+            <div class="relative xl:col-span-2">
+              <span
+                class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  class="w-4 h-4"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                  />
+                </svg>
+              </span>
+              <input
+                type="text"
+                id="searchInput"
+                class="form-input pl-9"
+                placeholder="Cari transaksi..."
+              />
+            </div>
+            <!-- Type filter -->
+            <select id="typeFilter" class="form-input">
+              <option value="">Semua Tipe</option>
+              <option value="income">Pemasukan</option>
+              <option value="expense">Pengeluaran</option>
+            </select>
+            <!-- Category filter -->
+            <select id="categoryFilter" class="form-input">
+              <option value="">Semua Kategori</option>
+            </select>
+            <!-- Month filter -->
+            <input type="month" id="monthFilter" class="form-input" />
+          </div>
+          <div
+            class="flex items-center justify-between mt-3 pt-3 border-t border-slate-100"
+          >
+            <p class="text-sm text-slate-500" id="filterInfo">
+              Menampilkan semua transaksi
+            </p>
+            <button
+              id="clearFilters"
+              class="text-sm text-blue-600 hover:text-blue-800 font-medium hidden"
+            >
+              Hapus Filter
+            </button>
+          </div>
+        </div>
+
+        <!-- Table -->
+        <div class="bg-white rounded-2xl shadow-sm">
+          <div class="overflow-x-auto">
+            <table class="data-table w-full">
+              <thead>
+                <tr>
+                  <th class="text-left w-10">#</th>
+                  <th class="text-left">Tanggal</th>
+                  <th class="text-left">Deskripsi</th>
+                  <th class="text-left hidden md:table-cell">Kategori</th>
+                  <th class="text-center">Tipe</th>
+                  <th class="text-right">Jumlah</th>
+                  <th class="text-center w-28">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="txTableBody"></tbody>
+            </table>
+          </div>
+
+          <!-- Pagination -->
+          <div
+            class="flex items-center justify-between px-5 py-4 border-t border-slate-100"
+          >
+            <p class="text-sm text-slate-500" id="paginationInfo"></p>
+            <div class="flex gap-2" id="paginationBtns"></div>
+          </div>
+        </div>
+
+        <!-- Summary strip -->
+        <div class="grid grid-cols-3 gap-4" id="summaryStrip"></div>
+      </main>
+
+      <footer
+        class="text-center py-4 text-xs text-slate-400 border-t border-slate-200 bg-white"
+      >
+        © 2026 FinTrack — Aplikasi Manajemen Keuangan | Kelompok 6 Pemrograman
+        Web
+      </footer>
+    </div>
+
+    <!-- Delete Modal -->
+    <div id="deleteModal" class="modal-backdrop hidden">
+      <div class="modal-box max-w-sm p-6">
+        <div class="text-center">
+          <div
+            class="w-14 h-14 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-4"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="w-7 h-7 text-red-500"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+              />
+            </svg>
+          </div>
+          <h3 class="text-slate-800 font-semibold text-lg mb-2">
+            Hapus Transaksi?
+          </h3>
+          <p class="text-slate-500 text-sm mb-6">
+            Tindakan ini tidak dapat dibatalkan. Data transaksi akan dihapus
+            secara permanen.
+          </p>
+          <div class="flex gap-3">
+            <button
+              onclick="closeDeleteModal()"
+              class="btn btn-secondary flex-1 justify-center"
+            >
+              Batal
+            </button>
+            <button
+              onclick="confirmDelete()"
+              class="btn btn-danger flex-1 justify-center"
+            >
+              Ya, Hapus
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="../assets/js/mock-data.js"></script>
+    <script src="../assets/js/sidebar.js"></script>
+    <script>
+      checkAuth();
+      initSidebar("transactions");
+
+      const PER_PAGE = 10;
+      let currentPage = 1;
+      let deleteTargetId = null;
+      let filtered = [];
+
+      // Populate category filter
+      function populateCategoryFilter() {
+        const cats = DB.getCategories();
+        const sel = document.getElementById("categoryFilter");
+        sel.innerHTML =
+          '<option value="">Semua Kategori</option>' +
+          cats
+            .map((c) => `<option value="${c.id}">${c.name}</option>`)
+            .join("");
+      }
+
+      // Set default month filter to current month
+      document.getElementById("monthFilter").value = getCurrentMonth();
+
+      // Filter & render
+      function applyFilters() {
+        const search = document
+          .getElementById("searchInput")
+          .value.toLowerCase();
+        const type = document.getElementById("typeFilter").value;
+        const catId = document.getElementById("categoryFilter").value;
+        const month = document.getElementById("monthFilter").value;
+        const all = DB.getTransactions();
+
+        filtered = all.filter((t) => {
+          const cat = DB.getCategoryById(t.categoryId);
+          const matchSearch =
+            !search ||
+            t.description.toLowerCase().includes(search) ||
+            (t.note || "").toLowerCase().includes(search) ||
+            (cat?.name || "").toLowerCase().includes(search);
+          const matchType = !type || t.type === type;
+          const matchCat = !catId || t.categoryId == catId;
+          const matchMonth = !month || t.date.startsWith(month);
+          return matchSearch && matchType && matchCat && matchMonth;
+        });
+
+        currentPage = 1;
+        renderTable();
+        renderSummaryStrip();
+
+        const isFiltered = search || type || catId || month;
+        document
+          .getElementById("clearFilters")
+          .classList.toggle("hidden", !isFiltered);
+        document.getElementById("filterInfo").textContent =
+          `Menampilkan ${filtered.length} dari ${all.length} transaksi`;
+      }
+
+      function renderTable() {
+        const cats = DB.getCategories();
+        const start = (currentPage - 1) * PER_PAGE;
+        const page = filtered.slice(start, start + PER_PAGE);
+
+        document.getElementById("txCount").textContent =
+          `${filtered.length} transaksi ditemukan`;
+
+        document.getElementById("txTableBody").innerHTML =
+          page.length === 0
+            ? '<tr><td colspan="7" class="text-center py-16 text-slate-400"><p class="text-4xl mb-3">🔍</p><p class="font-medium">Tidak ada transaksi ditemukan</p><p class="text-xs mt-1">Coba ubah filter atau tambah transaksi baru</p></td></tr>'
+            : page
+                .map((t, i) => {
+                  const cat = cats.find((c) => c.id === t.categoryId);
+                  return `
+              <tr>
+                <td class="text-slate-400 text-xs">${start + i + 1}</td>
+                <td class="text-slate-500 whitespace-nowrap text-sm">${formatDateShort(t.date)}</td>
+                <td>
+                  <p class="text-slate-800 font-medium text-sm truncate max-w-[200px]">${t.description}</p>
+                  ${t.note ? `<p class="text-slate-400 text-xs truncate max-w-[200px]">${t.note}</p>` : ""}
+                </td>
+                <td class="hidden md:table-cell">
+                  <span class="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full font-medium" style="background:${cat?.color || "#9ca3af"}20;color:${cat?.color || "#9ca3af"}">
+                    <span class="w-1.5 h-1.5 rounded-full flex-shrink-0" style="background:${cat?.color || "#9ca3af"}"></span>
+                    ${cat?.name || "—"}
+                  </span>
+                </td>
+                <td class="text-center">
+                  <span class="${t.type === "income" ? "badge-income" : "badge-expense"}">
+                    ${t.type === "income" ? "▲ Masuk" : "▼ Keluar"}
+                  </span>
+                </td>
+                <td class="text-right font-semibold ${t.type === "income" ? "text-emerald-600" : "text-red-500"} whitespace-nowrap">
+                  ${t.type === "income" ? "+" : "-"}${formatCurrency(t.amount)}
+                </td>
+                <td class="text-center">
+                  <div class="flex items-center justify-center gap-1">
+                    <a href="form.html?id=${t.id}" class="p-1.5 text-blue-500 hover:bg-blue-50 rounded-lg transition" title="Edit">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                    </a>
+                    <button onclick="openDeleteModal(${t.id})" class="p-1.5 text-red-400 hover:bg-red-50 rounded-lg transition" title="Hapus">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    </button>
+                  </div>
+                </td>
+              </tr>`;
+                })
+                .join("");
+
+        renderPagination();
+      }
+
+      function renderPagination() {
+        const total = Math.ceil(filtered.length / PER_PAGE);
+        const start = (currentPage - 1) * PER_PAGE + 1;
+        const end = Math.min(currentPage * PER_PAGE, filtered.length);
+        document.getElementById("paginationInfo").textContent =
+          filtered.length > 0 ? `${start}–${end} dari ${filtered.length}` : "";
+
+        let btns = "";
+        btns += `<button onclick="changePage(${currentPage - 1})" ${currentPage === 1 ? "disabled" : ""} class="px-3 py-1.5 rounded-lg text-sm border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed">←</button>`;
+        for (
+          let p = Math.max(1, currentPage - 1);
+          p <= Math.min(total, currentPage + 2);
+          p++
+        ) {
+          btns += `<button onclick="changePage(${p})" class="px-3 py-1.5 rounded-lg text-sm border ${p === currentPage ? "bg-blue-600 border-blue-600 text-white" : "border-slate-200 text-slate-600 hover:bg-slate-50"}">${p}</button>`;
+        }
+        btns += `<button onclick="changePage(${currentPage + 1})" ${currentPage >= total ? "disabled" : ""} class="px-3 py-1.5 rounded-lg text-sm border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed">→</button>`;
+        document.getElementById("paginationBtns").innerHTML =
+          total > 1 ? btns : "";
+      }
+
+      function changePage(p) {
+        const total = Math.ceil(filtered.length / PER_PAGE);
+        if (p < 1 || p > total) return;
+        currentPage = p;
+        renderTable();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function renderSummaryStrip() {
+        const income = filtered
+          .filter((t) => t.type === "income")
+          .reduce((s, t) => s + t.amount, 0);
+        const expense = filtered
+          .filter((t) => t.type === "expense")
+          .reduce((s, t) => s + t.amount, 0);
+        document.getElementById("summaryStrip").innerHTML = `
+        <div class="bg-emerald-50 border border-emerald-100 rounded-xl p-4 text-center">
+          <p class="text-emerald-600 text-xs font-medium mb-1">Total Pemasukan</p>
+          <p class="text-emerald-700 font-bold text-lg">${formatCurrency(income)}</p>
+        </div>
+        <div class="bg-red-50 border border-red-100 rounded-xl p-4 text-center">
+          <p class="text-red-500 text-xs font-medium mb-1">Total Pengeluaran</p>
+          <p class="text-red-600 font-bold text-lg">${formatCurrency(expense)}</p>
+        </div>
+        <div class="bg-blue-50 border border-blue-100 rounded-xl p-4 text-center">
+          <p class="text-blue-600 text-xs font-medium mb-1">Selisih</p>
+          <p class="font-bold text-lg ${income - expense >= 0 ? "text-blue-700" : "text-red-600"}">${formatCurrency(income - expense)}</p>
+        </div>`;
+      }
+
+      // Delete modal
+      function openDeleteModal(id) {
+        deleteTargetId = id;
+        document.getElementById("deleteModal").classList.remove("hidden");
+      }
+      function closeDeleteModal() {
+        deleteTargetId = null;
+        document.getElementById("deleteModal").classList.add("hidden");
+      }
+      function confirmDelete() {
+        if (!deleteTargetId) return;
+        DB.deleteTransaction(deleteTargetId);
+        closeDeleteModal();
+        showToast("Transaksi berhasil dihapus", "success");
+        applyFilters();
+      }
+
+      // Event listeners
+      ["searchInput", "typeFilter", "categoryFilter", "monthFilter"].forEach(
+        (id) => {
+          document.getElementById(id).addEventListener("input", applyFilters);
+        },
+      );
+      document.getElementById("clearFilters").addEventListener("click", () => {
+        document.getElementById("searchInput").value = "";
+        document.getElementById("typeFilter").value = "";
+        document.getElementById("categoryFilter").value = "";
+        document.getElementById("monthFilter").value = "";
+        applyFilters();
+      });
+
+      // Close modal on backdrop click
+      document.getElementById("deleteModal").addEventListener("click", (e) => {
+        if (e.target === document.getElementById("deleteModal"))
+          closeDeleteModal();
+      });
+
+      populateCategoryFilter();
+      applyFilters();
+    </script>
+  </body>
+</html>

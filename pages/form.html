@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Form Transaksi — FinTrack</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: { sans: ["Inter", "system-ui", "sans-serif"] },
+          },
+        },
+      };
+    </script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../assets/css/style.css" />
+  </head>
+  <body class="bg-slate-100 font-sans">
+    <div
+      id="sidebarOverlay"
+      class="fixed inset-0 z-40 bg-black/60 hidden lg:hidden"
+    ></div>
+    <aside
+      id="sidebar"
+      class="fixed inset-y-0 left-0 z-50 w-64 flex flex-col shadow-2xl -translate-x-full lg:translate-x-0 transition-transform duration-300"
+    ></aside>
+
+    <div class="lg:ml-64 min-h-screen flex flex-col">
+      <!-- Header -->
+      <header
+        class="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm"
+      >
+        <div class="flex items-center gap-3 px-4 lg:px-6 h-16">
+          <button
+            id="sidebarToggle"
+            class="lg:hidden p-2 rounded-xl text-slate-500 hover:bg-slate-100"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="w-5 h-5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M4 6h16M4 12h16M4 18h16"
+              />
+            </svg>
+          </button>
+          <a
+            href="transactions.html"
+            class="p-2 rounded-xl text-slate-500 hover:bg-slate-100"
+            title="Kembali"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="w-5 h-5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M15 19l-7-7 7-7"
+              />
+            </svg>
+          </a>
+          <div>
+            <h1 class="text-slate-800 font-semibold text-base" id="pageTitle">
+              Tambah Transaksi
+            </h1>
+            <p class="text-slate-400 text-xs mt-0.5" id="pageSubtitle">
+              Isi data transaksi dengan lengkap
+            </p>
+          </div>
+        </div>
+      </header>
+
+      <main class="flex-1 p-4 lg:p-6">
+        <div class="max-w-2xl mx-auto space-y-4">
+          <!-- Preview Card -->
+          <div
+            id="previewCard"
+            class="rounded-2xl p-5 text-white shadow-lg"
+            style="background: linear-gradient(135deg, #1e40af, #2563eb)"
+          >
+            <p class="text-blue-200 text-xs font-medium mb-1">
+              Preview Transaksi
+            </p>
+            <p class="text-2xl font-bold" id="previewAmount">Rp 0</p>
+            <p class="text-blue-100 text-sm mt-1 truncate" id="previewDesc">
+              —
+            </p>
+            <div
+              class="flex items-center justify-between mt-3 pt-3 border-t border-white/20"
+            >
+              <span class="text-xs text-blue-200" id="previewDate">—</span>
+              <span
+                class="text-xs font-semibold px-2.5 py-1 rounded-full"
+                id="previewType"
+                style="background: rgba(255, 255, 255, 0.2)"
+                >—</span
+              >
+            </div>
+          </div>
+
+          <!-- Form Card -->
+          <div class="bg-white rounded-2xl shadow-sm p-5 lg:p-6">
+            <form id="txForm" novalidate>
+              <!-- Type Toggle -->
+              <div class="mb-5">
+                <label class="form-label">Tipe Transaksi</label>
+                <div class="type-toggle">
+                  <button
+                    type="button"
+                    id="btnIncome"
+                    onclick="setType('income')"
+                    class="active-income"
+                  >
+                    ▲ Pemasukan
+                  </button>
+                  <button
+                    type="button"
+                    id="btnExpense"
+                    onclick="setType('expense')"
+                  >
+                    ▼ Pengeluaran
+                  </button>
+                </div>
+                <input type="hidden" id="txType" value="income" />
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+                <!-- Date -->
+                <div>
+                  <label class="form-label" for="txDate"
+                    >Tanggal <span class="text-red-500">*</span></label
+                  >
+                  <input type="date" id="txDate" class="form-input" />
+                  <p class="form-error" id="errDate">Tanggal wajib diisi</p>
+                </div>
+                <!-- Category -->
+                <div>
+                  <label class="form-label" for="txCategory"
+                    >Kategori <span class="text-red-500">*</span></label
+                  >
+                  <select id="txCategory" class="form-input">
+                    <option value="">Pilih Kategori</option>
+                  </select>
+                  <p class="form-error" id="errCategory">
+                    Kategori wajib dipilih
+                  </p>
+                </div>
+              </div>
+
+              <!-- Description -->
+              <div class="mb-4">
+                <label class="form-label" for="txDesc"
+                  >Deskripsi <span class="text-red-500">*</span></label
+                >
+                <input
+                  type="text"
+                  id="txDesc"
+                  class="form-input"
+                  placeholder="Contoh: Gaji Bulanan, Makan Siang..."
+                />
+                <p class="form-error" id="errDesc">Deskripsi wajib diisi</p>
+              </div>
+
+              <!-- Amount -->
+              <div class="mb-4">
+                <label class="form-label" for="txAmount"
+                  >Jumlah (Rp) <span class="text-red-500">*</span></label
+                >
+                <div class="relative">
+                  <span
+                    class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-500 text-sm font-medium select-none"
+                    >Rp</span
+                  >
+                  <input
+                    type="text"
+                    id="txAmount"
+                    class="form-input pl-10"
+                    placeholder="0"
+                    inputmode="numeric"
+                  />
+                </div>
+                <p class="form-error" id="errAmount">
+                  Jumlah wajib diisi dan lebih dari 0
+                </p>
+              </div>
+
+              <!-- Note -->
+              <div class="mb-6">
+                <label class="form-label" for="txNote"
+                  >Catatan
+                  <span class="text-slate-400 font-normal"
+                    >(opsional)</span
+                  ></label
+                >
+                <textarea
+                  id="txNote"
+                  class="form-input resize-none"
+                  rows="3"
+                  placeholder="Tambahkan catatan..."
+                ></textarea>
+              </div>
+
+              <!-- Buttons -->
+              <div class="flex gap-3">
+                <a
+                  href="transactions.html"
+                  class="btn btn-secondary flex-1 justify-center"
+                  >Batal</a
+                >
+                <button
+                  type="submit"
+                  id="submitBtn"
+                  class="btn btn-primary flex-1 justify-center"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    class="w-4 h-4"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    stroke-width="2.5"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M5 13l4 4L19 7"
+                    />
+                  </svg>
+                  Simpan Transaksi
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Tips -->
+          <div
+            class="bg-blue-50 border border-blue-100 rounded-2xl p-4 text-sm text-blue-700"
+          >
+            <p class="font-semibold mb-1 flex items-center gap-1.5">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                class="w-4 h-4"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                />
+              </svg>
+              Tips
+            </p>
+            <ul class="list-disc ml-4 space-y-0.5 text-xs text-blue-600">
+              <li>Pilih tipe transaksi sebelum memilih kategori</li>
+              <li>Jumlah diisi angka saja, tanpa titik atau koma</li>
+              <li>Tambahkan catatan untuk memudahkan lacak keuangan</li>
+            </ul>
+          </div>
+        </div>
+      </main>
+
+      <footer
+        class="text-center py-4 text-xs text-slate-400 border-t border-slate-200 bg-white"
+      >
+        © 2026 FinTrack — Aplikasi Manajemen Keuangan | Kelompok 6 Pemrograman
+        Web
+      </footer>
+    </div>
+
+    <script src="../assets/js/mock-data.js"></script>
+    <script src="../assets/js/sidebar.js"></script>
+    <script>
+      checkAuth();
+      initSidebar("transactions");
+
+      const params = new URLSearchParams(window.location.search);
+      const editId = params.get("id") ? parseInt(params.get("id")) : null;
+      const prefill = params.get("type");
+
+      let currentType = "income";
+
+      // ── Set type ──────────────────────────────────────────────────────────
+      function setType(type) {
+        currentType = type;
+        document.getElementById("txType").value = type;
+        const btnI = document.getElementById("btnIncome");
+        const btnE = document.getElementById("btnExpense");
+        if (type === "income") {
+          btnI.className = "active-income";
+          btnE.className = "";
+          document.getElementById("previewCard").style.background =
+            "linear-gradient(135deg,#065f46,#059669)";
+        } else {
+          btnI.className = "";
+          btnE.className = "active-expense";
+          document.getElementById("previewCard").style.background =
+            "linear-gradient(135deg,#991b1b,#dc2626)";
+        }
+        populateCategories(type);
+        updatePreview();
+      }
+
+      // ── Populate categories ───────────────────────────────────────────────
+      function populateCategories(type) {
+        const cats = DB.getCategories().filter((c) => c.type === type);
+        const sel = document.getElementById("txCategory");
+        const prev = sel.value;
+        sel.innerHTML =
+          '<option value="">Pilih Kategori</option>' +
+          cats
+            .map((c) => `<option value="${c.id}">${c.name}</option>`)
+            .join("");
+        if (prev) sel.value = prev;
+      }
+
+      // ── Live preview ──────────────────────────────────────────────────────
+      function updatePreview() {
+        const raw = document
+          .getElementById("txAmount")
+          .value.replace(/\D/g, "");
+        const amt = parseInt(raw) || 0;
+        const desc = document.getElementById("txDesc").value || "—";
+        const date = document.getElementById("txDate").value;
+        document.getElementById("previewAmount").textContent =
+          formatCurrency(amt);
+        document.getElementById("previewDesc").textContent = desc;
+        document.getElementById("previewDate").textContent = date
+          ? formatDate(date)
+          : "—";
+        document.getElementById("previewType").textContent =
+          currentType === "income" ? "▲ Pemasukan" : "▼ Pengeluaran";
+      }
+
+      // ── Amount formatting ─────────────────────────────────────────────────
+      document
+        .getElementById("txAmount")
+        .addEventListener("input", function () {
+          const pos = this.selectionStart;
+          const raw = this.value.replace(/\D/g, "");
+          this.value = raw ? parseInt(raw).toLocaleString("id-ID") : "";
+          updatePreview();
+        });
+
+      ["txDesc", "txDate", "txCategory"].forEach((id) => {
+        document.getElementById(id).addEventListener("input", updatePreview);
+      });
+
+      // ── Validation ────────────────────────────────────────────────────────
+      function validate() {
+        let ok = true;
+        const fields = [
+          { id: "txDate", errId: "errDate", check: (v) => v !== "" },
+          { id: "txCategory", errId: "errCategory", check: (v) => v !== "" },
+          { id: "txDesc", errId: "errDesc", check: (v) => v.trim() !== "" },
+          {
+            id: "txAmount",
+            errId: "errAmount",
+            check: (v) => {
+              const n = parseInt(v.replace(/\D/g, ""));
+              return !isNaN(n) && n > 0;
+            },
+          },
+        ];
+        fields.forEach((f) => {
+          const el = document.getElementById(f.id);
+          const err = document.getElementById(f.errId);
+          if (!f.check(el.value)) {
+            el.classList.add("error");
+            err.classList.add("visible");
+            ok = false;
+          } else {
+            el.classList.remove("error");
+            err.classList.remove("visible");
+          }
+        });
+        return ok;
+      }
+
+      // ── Submit ────────────────────────────────────────────────────────────
+      document.getElementById("txForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (!validate()) return;
+
+        const data = {
+          type: currentType,
+          date: document.getElementById("txDate").value,
+          categoryId: parseInt(document.getElementById("txCategory").value),
+          description: document.getElementById("txDesc").value.trim(),
+          amount: parseInt(
+            document.getElementById("txAmount").value.replace(/\D/g, ""),
+          ),
+          note: document.getElementById("txNote").value.trim(),
+        };
+
+        if (editId) {
+          DB.updateTransaction(editId, data);
+          showToast("Transaksi berhasil diperbarui", "success");
+        } else {
+          DB.addTransaction(data);
+          showToast("Transaksi berhasil ditambahkan", "success");
+        }
+
+        setTimeout(() => {
+          window.location.href = "transactions.html";
+        }, 800);
+      });
+
+      // ── Init ──────────────────────────────────────────────────────────────
+      // Default date = today
+      const today = new Date();
+      document.getElementById("txDate").value =
+        `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+
+      if (editId) {
+        const tx = DB.getTransactionById(editId);
+        if (tx) {
+          document.getElementById("pageTitle").textContent = "Edit Transaksi";
+          document.getElementById("pageSubtitle").textContent =
+            "Ubah data transaksi";
+          document.getElementById("submitBtn").innerHTML =
+            `<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg> Update Transaksi`;
+
+          setType(tx.type);
+          document.getElementById("txDate").value = tx.date;
+          document.getElementById("txDesc").value = tx.description;
+          document.getElementById("txNote").value = tx.note || "";
+          document.getElementById("txAmount").value =
+            tx.amount.toLocaleString("id-ID");
+          setTimeout(() => {
+            document.getElementById("txCategory").value = tx.categoryId;
+            updatePreview();
+          }, 50);
+        } else {
+          window.location.href = "transactions.html";
+        }
+      } else if (prefill) {
+        setType(prefill);
+      } else {
+        setType("income");
+      }
+
+      updatePreview();
+    </script>
+  </body>
+</html>

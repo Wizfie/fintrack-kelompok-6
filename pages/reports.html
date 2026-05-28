@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Laporan — FinTrack</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: { sans: ["Inter", "system-ui", "sans-serif"] },
+          },
+        },
+      };
+    </script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="../assets/css/style.css" />
+  </head>
+  <body class="bg-slate-100 font-sans">
+    <div
+      id="sidebarOverlay"
+      class="fixed inset-0 z-40 bg-black/60 hidden lg:hidden"
+    ></div>
+    <aside
+      id="sidebar"
+      class="fixed inset-y-0 left-0 z-50 w-64 flex flex-col shadow-2xl -translate-x-full lg:translate-x-0 transition-transform duration-300"
+    ></aside>
+
+    <div class="lg:ml-64 min-h-screen flex flex-col">
+      <!-- Header -->
+      <header
+        class="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm no-print"
+      >
+        <div class="flex items-center justify-between px-4 lg:px-6 h-16">
+          <div class="flex items-center gap-3">
+            <button
+              id="sidebarToggle"
+              class="lg:hidden p-2 rounded-xl text-slate-500 hover:bg-slate-100"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                class="w-5 h-5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M4 6h16M4 12h16M4 18h16"
+                />
+              </svg>
+            </button>
+            <div>
+              <h1 class="text-slate-800 font-semibold text-base">
+                Laporan Keuangan
+              </h1>
+              <p class="text-slate-400 text-xs mt-0.5" id="reportPeriodLabel">
+                —
+              </p>
+            </div>
+          </div>
+          <button
+            onclick="window.print()"
+            class="btn btn-secondary btn-sm no-print"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="w-4 h-4"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"
+              />
+            </svg>
+            Cetak
+          </button>
+        </div>
+      </header>
+
+      <main class="flex-1 p-4 lg:p-6 space-y-5">
+        <!-- Filter -->
+        <div class="bg-white rounded-2xl shadow-sm p-4 no-print">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+            <div>
+              <label class="form-label">Dari Bulan</label>
+              <input type="month" id="fromMonth" class="form-input" />
+            </div>
+            <div>
+              <label class="form-label">Sampai Bulan</label>
+              <input type="month" id="toMonth" class="form-input" />
+            </div>
+            <button
+              onclick="renderReport()"
+              class="btn btn-primary justify-center"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                class="w-4 h-4"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                />
+              </svg>
+              Tampilkan
+            </button>
+          </div>
+        </div>
+
+        <!-- Stat summary -->
+        <div
+          class="grid grid-cols-2 lg:grid-cols-4 gap-4"
+          id="reportStats"
+        ></div>
+
+        <!-- Charts -->
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+          <div class="bg-white rounded-2xl shadow-sm p-5 print-shadow">
+            <h2 class="font-semibold text-slate-800 mb-4">
+              Pemasukan vs Pengeluaran
+            </h2>
+            <div class="chart-container" style="height: 240px">
+              <canvas id="barChart"></canvas>
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl shadow-sm p-5 print-shadow">
+            <h2 class="font-semibold text-slate-800 mb-4">
+              Komposisi Pengeluaran
+            </h2>
+            <div class="chart-container" style="height: 200px">
+              <canvas id="pieChart"></canvas>
+            </div>
+            <div
+              id="pieLegend"
+              class="mt-3 space-y-1.5 max-h-28 overflow-y-auto"
+            ></div>
+          </div>
+        </div>
+
+        <!-- Category breakdown -->
+        <div class="bg-white rounded-2xl shadow-sm print-shadow">
+          <div class="px-5 py-4 border-b border-slate-100">
+            <h2 class="font-semibold text-slate-800">Rincian per Kategori</h2>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="data-table w-full" id="catBreakdownTable">
+              <thead>
+                <tr>
+                  <th class="text-left">Kategori</th>
+                  <th class="text-center">Tipe</th>
+                  <th class="text-right">Jumlah Transaksi</th>
+                  <th class="text-right">Total</th>
+                  <th class="text-left w-40 hidden md:table-cell">Proporsi</th>
+                </tr>
+              </thead>
+              <tbody id="catBreakdownBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Transaction list -->
+        <div class="bg-white rounded-2xl shadow-sm print-shadow">
+          <div
+            class="flex items-center justify-between px-5 py-4 border-b border-slate-100"
+          >
+            <h2 class="font-semibold text-slate-800">
+              Daftar Transaksi Periode
+            </h2>
+            <span class="text-xs text-slate-400" id="txListCount"></span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="data-table w-full">
+              <thead>
+                <tr>
+                  <th class="text-left">Tanggal</th>
+                  <th class="text-left">Deskripsi</th>
+                  <th class="text-left hidden md:table-cell">Kategori</th>
+                  <th class="text-center">Tipe</th>
+                  <th class="text-right">Jumlah</th>
+                </tr>
+              </thead>
+              <tbody id="txListBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+
+      <footer
+        class="text-center py-4 text-xs text-slate-400 border-t border-slate-200 bg-white"
+      >
+        © 2026 FinTrack — Aplikasi Manajemen Keuangan | Kelompok 6 Pemrograman
+        Web
+      </footer>
+    </div>
+
+    <script src="../assets/js/mock-data.js"></script>
+    <script src="../assets/js/sidebar.js"></script>
+    <script>
+      checkAuth();
+      initSidebar("reports");
+
+      let barChartInstance = null;
+      let pieChartInstance = null;
+
+      // Default: current month
+      const cm = getCurrentMonth();
+      document.getElementById("fromMonth").value = (() => {
+        const [y, m] = cm.split("-");
+        const d = new Date(y, m - 1 - 2, 1);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+      })();
+      document.getElementById("toMonth").value = cm;
+
+      function getMonthsBetween(from, to) {
+        const months = [];
+        const [fy, fm] = from.split("-").map(Number);
+        const [ty, tm] = to.split("-").map(Number);
+        let cy = fy,
+          cm2 = fm;
+        while (cy < ty || (cy === ty && cm2 <= tm)) {
+          months.push(`${cy}-${String(cm2).padStart(2, "0")}`);
+          cm2++;
+          if (cm2 > 12) {
+            cm2 = 1;
+            cy++;
+          }
+        }
+        return months;
+      }
+
+      function renderReport() {
+        const from = document.getElementById("fromMonth").value;
+        const to = document.getElementById("toMonth").value;
+        if (!from || !to || from > to) {
+          showToast("Periode tidak valid", "error");
+          return;
+        }
+
+        const months = getMonthsBetween(from, to);
+        const all = DB.getTransactions();
+        const cats = DB.getCategories();
+        const txs = all.filter((t) => {
+          const m = t.date.slice(0, 7);
+          return m >= from && m <= to;
+        });
+
+        document.getElementById("reportPeriodLabel").textContent =
+          `${getMonthLabel(from)} — ${getMonthLabel(to)}`;
+
+        const totalIncome = txs
+          .filter((t) => t.type === "income")
+          .reduce((s, t) => s + t.amount, 0);
+        const totalExpense = txs
+          .filter((t) => t.type === "expense")
+          .reduce((s, t) => s + t.amount, 0);
+        const balance = totalIncome - totalExpense;
+        const savings = totalIncome
+          ? ((balance / totalIncome) * 100).toFixed(1)
+          : "0";
+
+        // Stat cards
+        document.getElementById("reportStats").innerHTML = [
+          {
+            label: "Total Pemasukan",
+            val: formatCurrency(totalIncome),
+            color: "text-emerald-600",
+            bg: "bg-emerald-50 border-emerald-100",
+          },
+          {
+            label: "Total Pengeluaran",
+            val: formatCurrency(totalExpense),
+            color: "text-red-500",
+            bg: "bg-red-50 border-red-100",
+          },
+          {
+            label: "Saldo Akhir",
+            val: formatCurrency(balance),
+            color: balance >= 0 ? "text-blue-600" : "text-red-500",
+            bg: "bg-blue-50 border-blue-100",
+          },
+          {
+            label: "Tingkat Tabungan",
+            val: savings + "%",
+            color:
+              Number(savings) >= 20 ? "text-emerald-600" : "text-amber-600",
+            bg: "bg-slate-50 border-slate-200",
+          },
+        ]
+          .map(
+            (s) => `
+        <div class="border ${s.bg} rounded-2xl p-4 text-center">
+          <p class="text-slate-500 text-xs font-medium mb-1">${s.label}</p>
+          <p class="${s.color} font-bold text-lg">${s.val}</p>
+        </div>`,
+          )
+          .join("");
+
+        // Bar chart
+        const incomes = months.map((m) =>
+          txs
+            .filter((t) => t.date.startsWith(m) && t.type === "income")
+            .reduce((s, t) => s + t.amount, 0),
+        );
+        const expenses = months.map((m) =>
+          txs
+            .filter((t) => t.date.startsWith(m) && t.type === "expense")
+            .reduce((s, t) => s + t.amount, 0),
+        );
+        const labels = months.map((m) => {
+          const [y, mo] = m.split("-");
+          return new Date(y, mo - 1, 1).toLocaleDateString("id-ID", {
+            month: "short",
+            year: "2-digit",
+          });
+        });
+
+        if (barChartInstance) barChartInstance.destroy();
+        barChartInstance = new Chart(document.getElementById("barChart"), {
+          type: "bar",
+          data: {
+            labels,
+            datasets: [
+              {
+                label: "Pemasukan",
+                data: incomes,
+                backgroundColor: "rgba(16,185,129,.7)",
+                borderRadius: 6,
+              },
+              {
+                label: "Pengeluaran",
+                data: expenses,
+                backgroundColor: "rgba(239,68,68,.65)",
+                borderRadius: 6,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: "index", intersect: false },
+            plugins: {
+              legend: { position: "top" },
+              tooltip: {
+                callbacks: { label: (ctx) => " " + formatCurrency(ctx.raw) },
+              },
+            },
+            scales: {
+              y: {
+                grid: { color: "#f1f5f9" },
+                ticks: {
+                  callback: (v) => "Rp " + (v / 1e6).toFixed(1) + "jt",
+                  font: { size: 11 },
+                },
+              },
+              x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+            },
+          },
+        });
+
+        // Pie chart — expenses by category
+        const expMap = {};
+        txs
+          .filter((t) => t.type === "expense")
+          .forEach((t) => {
+            expMap[t.categoryId] = (expMap[t.categoryId] || 0) + t.amount;
+          });
+        const sorted = Object.entries(expMap)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 7);
+        const pieLabels = sorted.map(
+          ([id]) => cats.find((c) => c.id == id)?.name || "Lainnya",
+        );
+        const pieData = sorted.map(([, v]) => v);
+        const pieColors = sorted.map(
+          ([id]) => cats.find((c) => c.id == id)?.color || "#9ca3af",
+        );
+
+        if (pieChartInstance) pieChartInstance.destroy();
+        if (pieData.length > 0) {
+          pieChartInstance = new Chart(document.getElementById("pieChart"), {
+            type: "doughnut",
+            data: {
+              labels: pieLabels,
+              datasets: [
+                {
+                  data: pieData,
+                  backgroundColor: pieColors,
+                  borderWidth: 2,
+                  borderColor: "#fff",
+                },
+              ],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              cutout: "68%",
+              plugins: {
+                legend: { display: false },
+                tooltip: {
+                  callbacks: { label: (ctx) => " " + formatCurrency(ctx.raw) },
+                },
+              },
+            },
+          });
+          const pieTotal = pieData.reduce((s, v) => s + v, 0);
+          document.getElementById("pieLegend").innerHTML = sorted
+            .map(
+              ([id, val], i) => `
+          <div class="flex items-center justify-between text-xs">
+            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full" style="background:${pieColors[i]}"></span><span class="text-slate-600 truncate max-w-[130px]">${pieLabels[i]}</span></div>
+            <span class="text-slate-500">${((val / pieTotal) * 100).toFixed(0)}%</span>
+          </div>`,
+            )
+            .join("");
+        }
+
+        // Category breakdown table
+        const catMap = {};
+        txs.forEach((t) => {
+          if (!catMap[t.categoryId])
+            catMap[t.categoryId] = {
+              income: 0,
+              expense: 0,
+              count: 0,
+              type: cats.find((c) => c.id === t.categoryId)?.type || "expense",
+            };
+          catMap[t.categoryId][t.type] += t.amount;
+          catMap[t.categoryId].count++;
+        });
+        const catRows = Object.entries(catMap).sort(
+          (a, b) => b[1].income + b[1].expense - (a[1].income + a[1].expense),
+        );
+        const maxAmt = catRows.reduce(
+          (m, [, v]) => Math.max(m, v.income + v.expense),
+          0,
+        );
+
+        document.getElementById("catBreakdownBody").innerHTML =
+          catRows.length === 0
+            ? '<tr><td colspan="5" class="text-center py-8 text-slate-400">Tidak ada data</td></tr>'
+            : catRows
+                .map(([id, v]) => {
+                  const cat = cats.find((c) => c.id == id);
+                  const tot = v.income + v.expense;
+                  const pct = maxAmt ? Math.round((tot / maxAmt) * 100) : 0;
+                  return `
+              <tr>
+                <td>
+                  <span class="inline-flex items-center gap-1.5 text-sm font-medium" style="color:${cat?.color || "#9ca3af"}">
+                    <span class="w-2 h-2 rounded-full" style="background:${cat?.color || "#9ca3af"}"></span>
+                    ${cat?.name || "—"}
+                  </span>
+                </td>
+                <td class="text-center"><span class="${v.type === "income" ? "badge-income" : "badge-expense"}">${v.type === "income" ? "Masuk" : "Keluar"}</span></td>
+                <td class="text-right text-slate-600">${v.count}</td>
+                <td class="text-right font-semibold ${v.type === "income" ? "text-emerald-600" : "text-red-500"}">${formatCurrency(tot)}</td>
+                <td class="hidden md:table-cell">
+                  <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${cat?.color || "#3b82f6"}"></div></div>
+                </td>
+              </tr>`;
+                })
+                .join("");
+
+        // Transaction list
+        document.getElementById("txListCount").textContent =
+          txs.length + " transaksi";
+        document.getElementById("txListBody").innerHTML =
+          txs.length === 0
+            ? '<tr><td colspan="5" class="text-center py-8 text-slate-400">Tidak ada transaksi</td></tr>'
+            : txs
+                .sort((a, b) => b.date.localeCompare(a.date))
+                .map((t) => {
+                  const cat = cats.find((c) => c.id === t.categoryId);
+                  return `
+              <tr>
+                <td class="text-slate-500 text-sm whitespace-nowrap">${formatDateShort(t.date)}</td>
+                <td class="text-slate-800 text-sm">${t.description}</td>
+                <td class="hidden md:table-cell">
+                  <span class="text-xs px-2 py-0.5 rounded-full" style="background:${cat?.color || "#9ca3af"}20;color:${cat?.color || "#9ca3af"}">${cat?.name || "—"}</span>
+                </td>
+                <td class="text-center"><span class="${t.type === "income" ? "badge-income" : "badge-expense"}">${t.type === "income" ? "▲ Masuk" : "▼ Keluar"}</span></td>
+                <td class="text-right font-semibold ${t.type === "income" ? "text-emerald-600" : "text-red-500"} whitespace-nowrap">
+                  ${t.type === "income" ? "+" : "-"}${formatCurrency(t.amount)}
+                </td>
+              </tr>`;
+                })
+                .join("");
+      }
+
+      renderReport();
+    </script>
+  </body>
+</html>
