@@ -283,7 +283,7 @@ finance-tracking/
 | ----------------- | ------------ |
 | Marcela Hutahuruk | —            |
 | Muchyi Utama      | 231011450337 |
-| Nur Raihan        | —            |
+| Nur Raihan        | 231011450549 |
 | Wisfie Syahbani   | 231011450603 |
 
 ---
