@@ -17,6 +17,12 @@ const NAV_ITEMS = [
     icon: `<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>`,
   },
   {
+    id: "wallets",
+    label: "Dompet",
+    href: "wallets.html",
+    icon: `<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a1 1 0 11-2 0 1 1 0 012 0z"/></svg>`,
+  },
+  {
     id: "categories",
     label: "Kategori",
     href: "categories.html",
@@ -51,6 +57,9 @@ function initSidebar(activePage) {
     return `<a href="${item.href}" class="${cls}">${item.icon}<span>${item.label}</span>${dot}</a>`;
   }).join("");
 
+  const activeUser = DB.getActiveUser() || { name: "Tamu", email: "guest@fintrack.id" };
+  const initial = activeUser.name ? activeUser.name.charAt(0).toUpperCase() : "?";
+
   sidebar.innerHTML = `
     <!-- Brand -->
     <div class="flex items-center gap-3 px-5 py-5 border-b border-blue-700/60">
@@ -72,10 +81,10 @@ function initSidebar(activePage) {
     <!-- User & Logout -->
     <div class="border-t border-blue-700/60 p-4 space-y-1">
       <div class="flex items-center gap-3 px-3 py-2 rounded-xl">
-        <div class="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center flex-shrink-0 font-bold text-white text-xs">A</div>
+        <div class="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center flex-shrink-0 font-bold text-white text-xs">${initial}</div>
         <div class="overflow-hidden">
-          <p class="text-white text-sm font-medium truncate">Admin</p>
-          <p class="text-blue-300 text-xs truncate">admin@fintrack.id</p>
+          <p class="text-white text-sm font-medium truncate">${activeUser.name}</p>
+          <p class="text-blue-300 text-xs truncate">${activeUser.email}</p>
         </div>
       </div>
       <button onclick="logout()" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-blue-200 hover:bg-red-500/20 hover:text-red-300 text-sm transition-all">

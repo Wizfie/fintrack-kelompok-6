@@ -87,7 +87,7 @@
         <!-- Filters -->
         <div class="bg-white rounded-2xl shadow-sm p-4">
           <div
-            class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-3"
+            class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3"
           >
             <!-- Search -->
             <div class="relative xl:col-span-2">
@@ -122,6 +122,10 @@
               <option value="income">Pemasukan</option>
               <option value="expense">Pengeluaran</option>
             </select>
+            <!-- Wallet filter -->
+            <select id="walletFilter" class="form-input">
+              <option value="">Semua Dompet</option>
+            </select>
             <!-- Category filter -->
             <select id="categoryFilter" class="form-input">
               <option value="">Semua Kategori</option>
@@ -154,6 +158,7 @@
                   <th class="text-left">Tanggal</th>
                   <th class="text-left">Deskripsi</th>
                   <th class="text-left hidden md:table-cell">Kategori</th>
+                  <th class="text-left hidden lg:table-cell">Dompet</th>
                   <th class="text-center">Tipe</th>
                   <th class="text-right">Jumlah</th>
                   <th class="text-center w-28">Aksi</th>
@@ -253,6 +258,17 @@
             .join("");
       }
 
+      // Populate wallet filter
+      function populateWalletFilter() {
+        const wallets = DB.getWallets();
+        const sel = document.getElementById("walletFilter");
+        sel.innerHTML =
+          '<option value="">Semua Dompet</option>' +
+          wallets
+            .map((w) => `<option value="${w.id}">${w.name}</option>`)
+            .join("");
+      }
+
       // Set default month filter to current month
       document.getElementById("monthFilter").value = getCurrentMonth();
 
@@ -263,27 +279,31 @@
           .value.toLowerCase();
         const type = document.getElementById("typeFilter").value;
         const catId = document.getElementById("categoryFilter").value;
+        const walletId = document.getElementById("walletFilter").value;
         const month = document.getElementById("monthFilter").value;
         const all = DB.getTransactions();
 
         filtered = all.filter((t) => {
           const cat = DB.getCategoryById(t.categoryId);
+          const wallet = DB.getWalletById(t.walletId);
           const matchSearch =
             !search ||
             t.description.toLowerCase().includes(search) ||
             (t.note || "").toLowerCase().includes(search) ||
-            (cat?.name || "").toLowerCase().includes(search);
+            (cat?.name || "").toLowerCase().includes(search) ||
+            (wallet?.name || "").toLowerCase().includes(search);
           const matchType = !type || t.type === type;
           const matchCat = !catId || t.categoryId == catId;
+          const matchWallet = !walletId || t.walletId == walletId;
           const matchMonth = !month || t.date.startsWith(month);
-          return matchSearch && matchType && matchCat && matchMonth;
+          return matchSearch && matchType && matchCat && matchWallet && matchMonth;
         });
 
         currentPage = 1;
         renderTable();
         renderSummaryStrip();
 
-        const isFiltered = search || type || catId || month;
+        const isFiltered = search || type || catId || walletId || month;
         document
           .getElementById("clearFilters")
           .classList.toggle("hidden", !isFiltered);
@@ -301,22 +321,29 @@
 
         document.getElementById("txTableBody").innerHTML =
           page.length === 0
-            ? '<tr><td colspan="7" class="text-center py-16 text-slate-400"><p class="text-4xl mb-3">🔍</p><p class="font-medium">Tidak ada transaksi ditemukan</p><p class="text-xs mt-1">Coba ubah filter atau tambah transaksi baru</p></td></tr>'
+            ? '<tr><td colspan="8" class="text-center py-16 text-slate-400"><p class="text-4xl mb-3">🔍</p><p class="font-medium">Tidak ada transaksi ditemukan</p><p class="text-xs mt-1">Coba ubah filter atau tambah transaksi baru</p></td></tr>'
             : page
                 .map((t, i) => {
                   const cat = cats.find((c) => c.id === t.categoryId);
+                  const wallet = DB.getWalletById(t.walletId);
                   return `
               <tr>
                 <td class="text-slate-400 text-xs">${start + i + 1}</td>
                 <td class="text-slate-500 whitespace-nowrap text-sm">${formatDateShort(t.date)}</td>
                 <td>
-                  <p class="text-slate-800 font-medium text-sm truncate max-w-[200px]">${t.description}</p>
-                  ${t.note ? `<p class="text-slate-400 text-xs truncate max-w-[200px]">${t.note}</p>` : ""}
+                  <p class="text-slate-800 font-medium text-sm truncate max-w-[180px]">${t.description}</p>
+                  ${t.note ? `<p class="text-slate-400 text-xs truncate max-w-[180px]">${t.note}</p>` : ""}
                 </td>
                 <td class="hidden md:table-cell">
                   <span class="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full font-medium" style="background:${cat?.color || "#9ca3af"}20;color:${cat?.color || "#9ca3af"}">
                     <span class="w-1.5 h-1.5 rounded-full flex-shrink-0" style="background:${cat?.color || "#9ca3af"}"></span>
                     ${cat?.name || "—"}
+                  </span>
+                </td>
+                <td class="hidden lg:table-cell">
+                  <span class="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full font-medium" style="background:${wallet?.color || "#3b82f6"}20;color:${wallet?.color || "#3b82f6"}">
+                    <span class="w-1.5 h-1.5 rounded-full flex-shrink-0" style="background:${wallet?.color || "#3b82f6"}"></span>
+                    ${wallet?.name || "—"}
                   </span>
                 </td>
                 <td class="text-center">
@@ -413,7 +440,7 @@
       }
 
       // Event listeners
-      ["searchInput", "typeFilter", "categoryFilter", "monthFilter"].forEach(
+      ["searchInput", "typeFilter", "categoryFilter", "walletFilter", "monthFilter"].forEach(
         (id) => {
           document.getElementById(id).addEventListener("input", applyFilters);
         },
@@ -422,6 +449,7 @@
         document.getElementById("searchInput").value = "";
         document.getElementById("typeFilter").value = "";
         document.getElementById("categoryFilter").value = "";
+        document.getElementById("walletFilter").value = "";
         document.getElementById("monthFilter").value = "";
         applyFilters();
       });
@@ -433,6 +461,7 @@
       });
 
       populateCategoryFilter();
+      populateWalletFilter();
       applyFilters();
     </script>
   </body>

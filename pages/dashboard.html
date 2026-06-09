@@ -33,7 +33,7 @@
 
     <div class="lg:ml-64 min-h-screen flex flex-col">
       <!-- Header -->
-      <header
+      <header vif = role.user === ''
         class="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-sm"
       >
         <div class="flex items-center justify-between px-4 lg:px-6 h-16">
@@ -83,6 +83,7 @@
               Transaksi Baru
             </a>
             <div
+              id="headerAvatar"
               class="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-white text-xs font-bold cursor-pointer"
             >
               A
@@ -195,6 +196,27 @@
               <tbody id="recentTxBody"></tbody>
             </table>
           </div>
+        </div>
+
+        <!-- Wallet Summary -->
+        <div class="bg-white rounded-2xl shadow-sm p-5 fade-in-up">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-slate-800 font-semibold text-base">
+                Status Dompet Saya
+              </h2>
+              <p class="text-slate-400 text-xs mt-0.5">Daftar saldo aktif dompet Anda</p>
+            </div>
+            <a
+              href="wallets.html"
+              class="text-blue-600 hover:text-blue-800 text-sm font-medium"
+              >Kelola Dompet</a
+            >
+          </div>
+          <div
+            id="walletsSummary"
+            class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
+          ></div>
         </div>
 
         <!-- Budget Summary -->
@@ -574,10 +596,44 @@
           .join("");
       }
 
+      // ── Wallet Summary ─────────────────────────────────────────────────────
+      function renderWalletSummary() {
+        const wallets = DB.getWallets();
+        if (wallets.length === 0) {
+          document.getElementById("walletsSummary").innerHTML =
+            '<p class="text-slate-400 text-sm col-span-full py-4">Belum ada dompet. <a href="wallets.html" class="text-blue-600 hover:underline">Buat dompet →</a></p>';
+          return;
+        }
+
+        document.getElementById("walletsSummary").innerHTML = wallets
+          .map((w) => {
+            const bal = DB.getWalletBalance(w.id);
+            const clr = w.color || "#3b82f6";
+            return `
+          <div class="border border-slate-100 rounded-2xl p-4 flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style="background:${clr}15;color:${clr}">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a1 1 0 11-2 0 1 1 0 012 0z"/></svg>
+            </div>
+            <div class="overflow-hidden">
+              <p class="text-slate-500 text-xs font-medium truncate">${w.name}</p>
+              <p class="text-slate-800 font-bold text-base mt-0.5 truncate">${formatCurrency(bal)}</p>
+            </div>
+          </div>`;
+          })
+          .join("");
+      }
+
+      // Update avatar letter in header
+      const activeUserObj = DB.getActiveUser();
+      if (activeUserObj && activeUserObj.name) {
+        document.getElementById("headerAvatar").textContent = activeUserObj.name.charAt(0).toUpperCase();
+      }
+
       renderStatCards();
       renderTrendChart();
       renderCategoryChart();
       renderRecentTx();
+      renderWalletSummary();
       renderBudgetSummary();
     </script>
   </body>

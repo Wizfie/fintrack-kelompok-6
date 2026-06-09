@@ -163,18 +163,29 @@
                 </div>
               </div>
 
-              <!-- Description -->
-              <div class="mb-4">
-                <label class="form-label" for="txDesc"
-                  >Deskripsi <span class="text-red-500">*</span></label
-                >
-                <input
-                  type="text"
-                  id="txDesc"
-                  class="form-input"
-                  placeholder="Contoh: Gaji Bulanan, Makan Siang..."
-                />
-                <p class="form-error" id="errDesc">Deskripsi wajib diisi</p>
+              <!-- Description & Wallet Selection -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+                <div>
+                  <label class="form-label" for="txWallet"
+                    >Dompet <span class="text-red-500">*</span></label
+                  >
+                  <select id="txWallet" class="form-input">
+                    <option value="">Pilih Dompet</option>
+                  </select>
+                  <p class="form-error" id="errWallet">Dompet wajib dipilih</p>
+                </div>
+                <div>
+                  <label class="form-label" for="txDesc"
+                    >Deskripsi <span class="text-red-500">*</span></label
+                  >
+                  <input
+                    type="text"
+                    id="txDesc"
+                    class="form-input"
+                    placeholder="Contoh: Gaji Bulanan, Makan Siang..."
+                  />
+                  <p class="form-error" id="errDesc">Deskripsi wajib diisi</p>
+                </div>
               </div>
 
               <!-- Amount -->
@@ -332,6 +343,19 @@
         if (prev) sel.value = prev;
       }
 
+      // ── Populate wallets ──────────────────────────────────────────────────
+      function populateWallets() {
+        const wallets = DB.getWallets();
+        const sel = document.getElementById("txWallet");
+        const prev = sel.value;
+        sel.innerHTML =
+          '<option value="">Pilih Dompet</option>' +
+          wallets
+            .map((w) => `<option value="${w.id}">${w.name}</option>`)
+            .join("");
+        if (prev) sel.value = prev;
+      }
+
       // ── Live preview ──────────────────────────────────────────────────────
       function updatePreview() {
         const raw = document
@@ -360,7 +384,7 @@
           updatePreview();
         });
 
-      ["txDesc", "txDate", "txCategory"].forEach((id) => {
+      ["txDesc", "txDate", "txCategory", "txWallet"].forEach((id) => {
         document.getElementById(id).addEventListener("input", updatePreview);
       });
 
@@ -370,6 +394,7 @@
         const fields = [
           { id: "txDate", errId: "errDate", check: (v) => v !== "" },
           { id: "txCategory", errId: "errCategory", check: (v) => v !== "" },
+          { id: "txWallet", errId: "errWallet", check: (v) => v !== "" },
           { id: "txDesc", errId: "errDesc", check: (v) => v.trim() !== "" },
           {
             id: "txAmount",
@@ -404,6 +429,7 @@
           type: currentType,
           date: document.getElementById("txDate").value,
           categoryId: parseInt(document.getElementById("txCategory").value),
+          walletId: parseInt(document.getElementById("txWallet").value),
           description: document.getElementById("txDesc").value.trim(),
           amount: parseInt(
             document.getElementById("txAmount").value.replace(/\D/g, ""),
@@ -430,6 +456,8 @@
       document.getElementById("txDate").value =
         `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
 
+      populateWallets();
+
       if (editId) {
         const tx = DB.getTransactionById(editId);
         if (tx) {
@@ -447,6 +475,7 @@
             tx.amount.toLocaleString("id-ID");
           setTimeout(() => {
             document.getElementById("txCategory").value = tx.categoryId;
+            document.getElementById("txWallet").value = tx.walletId || "";
             updatePreview();
           }, 50);
         } else {

@@ -8,7 +8,19 @@ const STORAGE = {
   TRANSACTIONS: "fintrack_transactions",
   CATEGORIES: "fintrack_categories",
   BUDGETS: "fintrack_budgets",
+  USERS: "fintrack_users",
+  ACTIVE_USER: "fintrack_active_user",
+  WALLETS: "fintrack_wallets",
 };
+
+const DEFAULT_USERS = [
+  { id: 1, name: "Admin", username: "admin", password: "admin123", email: "admin@fintrack.id" }
+];
+
+const DEFAULT_WALLETS = [
+  { id: 1, userId: 1, name: "Dompet Utama", initialBalance: 5000000, color: "#2563eb" },
+  { id: 2, userId: 1, name: "Tabungan", initialBalance: 10000000, color: "#10b981" }
+];
 
 const DEFAULT_CATEGORIES = [
   { id: 1, name: "Gaji", type: "income", color: "#10b981" },
@@ -456,38 +468,111 @@ const DEFAULT_BUDGETS = [
 
 // ── Initialize ──────────────────────────────────────────────────────────────
 function initData() {
-  if (!localStorage.getItem(STORAGE.CATEGORIES))
+  if (!localStorage.getItem(STORAGE.USERS)) {
+    localStorage.setItem(STORAGE.USERS, JSON.stringify(DEFAULT_USERS));
+  }
+  if (!localStorage.getItem(STORAGE.WALLETS)) {
+    localStorage.setItem(STORAGE.WALLETS, JSON.stringify(DEFAULT_WALLETS));
+  }
+  if (!localStorage.getItem(STORAGE.CATEGORIES)) {
     localStorage.setItem(
       STORAGE.CATEGORIES,
       JSON.stringify(DEFAULT_CATEGORIES),
     );
-  if (!localStorage.getItem(STORAGE.TRANSACTIONS))
+  }
+  if (!localStorage.getItem(STORAGE.TRANSACTIONS)) {
+    const txs = DEFAULT_TRANSACTIONS.map(t => ({ ...t, userId: 1, walletId: 1 }));
     localStorage.setItem(
       STORAGE.TRANSACTIONS,
-      JSON.stringify(DEFAULT_TRANSACTIONS),
+      JSON.stringify(txs),
     );
-  if (!localStorage.getItem(STORAGE.BUDGETS))
-    localStorage.setItem(STORAGE.BUDGETS, JSON.stringify(DEFAULT_BUDGETS));
+  } else {
+    let txs = JSON.parse(localStorage.getItem(STORAGE.TRANSACTIONS) || "[]");
+    let migrated = false;
+    txs.forEach(t => {
+      if (!t.userId) { t.userId = 1; migrated = true; }
+      if (!t.walletId) { t.walletId = 1; migrated = true; }
+    });
+    if (migrated) {
+      localStorage.setItem(STORAGE.TRANSACTIONS, JSON.stringify(txs));
+    }
+  }
+  if (!localStorage.getItem(STORAGE.BUDGETS)) {
+    const budgets = DEFAULT_BUDGETS.map(b => ({ ...b, userId: 1 }));
+    localStorage.setItem(STORAGE.BUDGETS, JSON.stringify(budgets));
+  } else {
+    let budgets = JSON.parse(localStorage.getItem(STORAGE.BUDGETS) || "[]");
+    let migrated = false;
+    budgets.forEach(b => {
+      if (!b.userId) { b.userId = 1; migrated = true; }
+    });
+    if (migrated) {
+      localStorage.setItem(STORAGE.BUDGETS, JSON.stringify(budgets));
+    }
+  }
 }
 
 // ── DB Object ────────────────────────────────────────────────────────────────
 const DB = {
+  // Active User / Auth helpers
+  getActiveUser() {
+    return JSON.parse(localStorage.getItem(STORAGE.ACTIVE_USER) || "null");
+  },
+  registerUser(data) {
+    const users = JSON.parse(localStorage.getItem(STORAGE.USERS) || "[]");
+    if (users.find((u) => u.username === data.username)) {
+      return { success: false, message: "Username sudah digunakan" };
+    }
+    const newUser = {
+      id: Date.now(),
+      name: data.name,
+      username: data.username,
+      password: data.password,
+      email: data.email,
+    };
+    users.push(newUser);
+    localStorage.setItem(STORAGE.USERS, JSON.stringify(users));
+
+    const wallets = JSON.parse(localStorage.getItem(STORAGE.WALLETS) || "[]");
+    wallets.push(
+      { id: Date.now() + 1, userId: newUser.id, name: "Dompet Utama", initialBalance: 0, color: "#2563eb" },
+      { id: Date.now() + 2, userId: newUser.id, name: "Tabungan", initialBalance: 0, color: "#10b981" }
+    );
+    localStorage.setItem(STORAGE.WALLETS, JSON.stringify(wallets));
+
+    return { success: true, user: newUser };
+  },
+  loginUser(username, password) {
+    const users = JSON.parse(localStorage.getItem(STORAGE.USERS) || "[]");
+    const user = users.find((u) => u.username === username && u.password === password);
+    if (user) {
+      localStorage.setItem(STORAGE.ACTIVE_USER, JSON.stringify(user));
+      localStorage.setItem(STORAGE.AUTH, "true");
+      return { success: true, user };
+    }
+    return { success: false, message: "Username atau password salah" };
+  },
+
   // Categories
   getCategories() {
-    return JSON.parse(localStorage.getItem(STORAGE.CATEGORIES) || "[]");
+    const active = this.getActiveUser();
+    const userId = active ? active.id : null;
+    const all = JSON.parse(localStorage.getItem(STORAGE.CATEGORIES) || "[]");
+    return all.filter((c) => !c.userId || c.userId === userId);
   },
   getCategoryById(id) {
     return this.getCategories().find((c) => c.id === id);
   },
   addCategory(data) {
-    const list = this.getCategories();
-    const item = { ...data, id: Date.now() };
+    const active = this.getActiveUser();
+    const list = JSON.parse(localStorage.getItem(STORAGE.CATEGORIES) || "[]");
+    const item = { ...data, id: Date.now(), userId: active ? active.id : null };
     list.push(item);
     localStorage.setItem(STORAGE.CATEGORIES, JSON.stringify(list));
     return item;
   },
   updateCategory(id, data) {
-    const list = this.getCategories();
+    const list = JSON.parse(localStorage.getItem(STORAGE.CATEGORIES) || "[]");
     const i = list.findIndex((c) => c.id === id);
     if (i !== -1) {
       list[i] = { ...list[i], ...data };
@@ -495,24 +580,30 @@ const DB = {
     }
   },
   deleteCategory(id) {
+    const list = JSON.parse(localStorage.getItem(STORAGE.CATEGORIES) || "[]");
     localStorage.setItem(
       STORAGE.CATEGORIES,
-      JSON.stringify(this.getCategories().filter((c) => c.id !== id)),
+      JSON.stringify(list.filter((c) => c.id !== id)),
     );
   },
 
   // Transactions
   getTransactions() {
-    return JSON.parse(localStorage.getItem(STORAGE.TRANSACTIONS) || "[]");
+    const active = this.getActiveUser();
+    const userId = active ? active.id : null;
+    const all = JSON.parse(localStorage.getItem(STORAGE.TRANSACTIONS) || "[]");
+    return all.filter((t) => t.userId === userId);
   },
   getTransactionById(id) {
     return this.getTransactions().find((t) => t.id === id);
   },
   addTransaction(data) {
-    const list = this.getTransactions();
+    const active = this.getActiveUser();
+    const list = JSON.parse(localStorage.getItem(STORAGE.TRANSACTIONS) || "[]");
     const item = {
       ...data,
       id: Date.now(),
+      userId: active ? active.id : null,
       createdAt: new Date().toISOString(),
     };
     list.unshift(item);
@@ -520,7 +611,7 @@ const DB = {
     return item;
   },
   updateTransaction(id, data) {
-    const list = this.getTransactions();
+    const list = JSON.parse(localStorage.getItem(STORAGE.TRANSACTIONS) || "[]");
     const i = list.findIndex((t) => t.id === id);
     if (i !== -1) {
       list[i] = { ...list[i], ...data };
@@ -528,28 +619,33 @@ const DB = {
     }
   },
   deleteTransaction(id) {
+    const list = JSON.parse(localStorage.getItem(STORAGE.TRANSACTIONS) || "[]");
     localStorage.setItem(
       STORAGE.TRANSACTIONS,
-      JSON.stringify(this.getTransactions().filter((t) => t.id !== id)),
+      JSON.stringify(list.filter((t) => t.id !== id)),
     );
   },
 
   // Budgets
   getBudgets() {
-    return JSON.parse(localStorage.getItem(STORAGE.BUDGETS) || "[]");
+    const active = this.getActiveUser();
+    const userId = active ? active.id : null;
+    const all = JSON.parse(localStorage.getItem(STORAGE.BUDGETS) || "[]");
+    return all.filter((b) => b.userId === userId);
   },
   getBudgetsByMonth(m) {
     return this.getBudgets().filter((b) => b.month === m);
   },
   addBudget(data) {
-    const list = this.getBudgets();
-    const item = { ...data, id: Date.now() };
+    const active = this.getActiveUser();
+    const list = JSON.parse(localStorage.getItem(STORAGE.BUDGETS) || "[]");
+    const item = { ...data, id: Date.now(), userId: active ? active.id : null };
     list.push(item);
     localStorage.setItem(STORAGE.BUDGETS, JSON.stringify(list));
     return item;
   },
   updateBudget(id, data) {
-    const list = this.getBudgets();
+    const list = JSON.parse(localStorage.getItem(STORAGE.BUDGETS) || "[]");
     const i = list.findIndex((b) => b.id === id);
     if (i !== -1) {
       list[i] = { ...list[i], ...data };
@@ -557,11 +653,96 @@ const DB = {
     }
   },
   deleteBudget(id) {
+    const list = JSON.parse(localStorage.getItem(STORAGE.BUDGETS) || "[]");
     localStorage.setItem(
       STORAGE.BUDGETS,
-      JSON.stringify(this.getBudgets().filter((b) => b.id !== id)),
+      JSON.stringify(list.filter((b) => b.id !== id)),
     );
   },
+
+  // Wallets
+  getWallets() {
+    const active = this.getActiveUser();
+    const userId = active ? active.id : null;
+    const all = JSON.parse(localStorage.getItem(STORAGE.WALLETS) || "[]");
+    return all.filter((w) => w.userId === userId);
+  },
+  getWalletById(id) {
+    return this.getWallets().find((w) => w.id === id);
+  },
+  addWallet(data) {
+    const active = this.getActiveUser();
+    if (!active) return null;
+    const list = JSON.parse(localStorage.getItem(STORAGE.WALLETS) || "[]");
+    const item = { ...data, id: Date.now(), userId: active.id };
+    list.push(item);
+    localStorage.setItem(STORAGE.WALLETS, JSON.stringify(list));
+    return item;
+  },
+  updateWallet(id, data) {
+    const list = JSON.parse(localStorage.getItem(STORAGE.WALLETS) || "[]");
+    const i = list.findIndex((w) => w.id === id);
+    if (i !== -1) {
+      list[i] = { ...list[i], ...data };
+      localStorage.setItem(STORAGE.WALLETS, JSON.stringify(list));
+    }
+  },
+  deleteWallet(id) {
+    const list = JSON.parse(localStorage.getItem(STORAGE.WALLETS) || "[]");
+    localStorage.setItem(
+      STORAGE.WALLETS,
+      JSON.stringify(list.filter((w) => w.id !== id)),
+    );
+  },
+  getWalletBalance(walletId) {
+    const wallet = this.getWalletById(walletId);
+    if (!wallet) return 0;
+    const txs = this.getTransactions().filter((t) => t.walletId === walletId);
+    const income = txs.filter((t) => t.type === "income").reduce((s, t) => s + t.amount, 0);
+    const expense = txs.filter((t) => t.type === "expense").reduce((s, t) => s + t.amount, 0);
+    return wallet.initialBalance + income - expense;
+  },
+  transferBalance(fromWalletId, toWalletId, amount, note = "", date = "") {
+    const fromWallet = this.getWalletById(fromWalletId);
+    const toWallet = this.getWalletById(toWalletId);
+    if (!fromWallet || !toWallet) return { success: false, message: "Dompet tidak ditemukan" };
+    if (fromWalletId === toWalletId) return { success: false, message: "Dompet sumber dan tujuan tidak boleh sama" };
+    if (amount <= 0) return { success: false, message: "Jumlah transfer harus lebih dari 0" };
+
+    const txDate = date || new Date().toISOString().slice(0, 10);
+    
+    let cats = this.getCategories();
+    let incomeCat = cats.find(c => c.name === "Transfer Masuk" && c.type === "income");
+    if (!incomeCat) {
+      incomeCat = this.addCategory({ name: "Transfer Masuk", type: "income", color: "#3b82f6" });
+    }
+    let expenseCat = cats.find(c => c.name === "Transfer Keluar" && c.type === "expense");
+    if (!expenseCat) {
+      expenseCat = this.addCategory({ name: "Transfer Keluar", type: "expense", color: "#3b82f6" });
+    }
+
+    this.addTransaction({
+      type: "expense",
+      date: txDate,
+      categoryId: expenseCat.id,
+      walletId: fromWalletId,
+      description: `Transfer ke ${toWallet.name}`,
+      amount: amount,
+      note: note
+    });
+
+    this.addTransaction({
+      type: "income",
+      date: txDate,
+      categoryId: incomeCat.id,
+      walletId: toWalletId,
+      description: `Transfer dari ${fromWallet.name}`,
+      amount: amount,
+      note: note
+    });
+
+    return { success: true };
+  }
 };
 
 // ── Utilities ────────────────────────────────────────────────────────────────
@@ -600,11 +781,12 @@ function getMonthLabel(m) {
 
 // ── Auth ─────────────────────────────────────────────────────────────────────
 function checkAuth() {
-  if (localStorage.getItem(STORAGE.AUTH) !== "true")
+  if (!localStorage.getItem(STORAGE.ACTIVE_USER))
     window.location.href = "../index.html";
 }
 function logout() {
   if (confirm("Apakah Anda yakin ingin keluar?")) {
+    localStorage.removeItem(STORAGE.ACTIVE_USER);
     localStorage.removeItem(STORAGE.AUTH);
     window.location.href = "../index.html";
   }
